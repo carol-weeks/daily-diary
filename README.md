@@ -6,7 +6,7 @@ A locked diary for four years, for blind and sighted people. For Linux and Sona,
 
 - One page for every day for four years (1,461 pages), from January 1, 2027 to December 31, 2030. You can add four more years.
 - The date and a famous quote of the day at the top of every page. No quote comes twice within a year.
-- A voice says "Welcome! I am your Keeper of ideas, secrets, birthdays, and anything else you want me to keep up with." when you open it. You can turn it off in Settings.
+- A voice says "Welcome! I'm your Keeper of Secrets, ideas and anything else you need kept." when you open it. You can turn it off in Settings.
 - A daily reminder goes across the top of the screen, with a chime, and is spoken. It stays quiet if you already wrote that day.
 - Locked with your password (AES-256). A recovery code opens it if you forget the password. Without one of the two, nobody can open it.
 - A Library: every page you write on goes there by itself, on a shelf for its month, with a search.

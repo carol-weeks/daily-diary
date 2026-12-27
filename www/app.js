@@ -176,7 +176,7 @@
     if (N.calendarRun) N.calendarRun();
     if (!settings.welcome) return ready();
     if (leave) leave = null;
-    $("main").replaceChildren(el("p", { className: "welcome", "aria-hidden": "true" }, "Welcome! I am your Keeper of ideas, secrets, birthdays, and anything else you want me to keep up with."));
+    $("main").replaceChildren(el("p", { className: "welcome", "aria-hidden": "true" }, "Welcome! I'm your Keeper of Secrets, ideas and anything else you need kept."));
     $("status").textContent = "";
     play("welcome", ready);
   }

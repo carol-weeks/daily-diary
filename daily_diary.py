@@ -23,7 +23,7 @@ gi.require_version("PangoCairo", "1.0")
 from gi.repository import Gdk, Gio, GLib, Gtk, Pango, PangoCairo  # noqa: E402
 
 APP_NAME = "Keeper Keyring"
-WELCOME = "Welcome! I am your Keeper of ideas, secrets, birthdays, and anything else you want me to keep up with."
+WELCOME = "Welcome! I'm your Keeper of Secrets, ideas and anything else you need kept."
 REMINDER = "Don't forget to write in your Diary today!"
 
 HELP = """Keeper Keyring help
