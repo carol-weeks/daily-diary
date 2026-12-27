@@ -23,6 +23,7 @@ gi.require_version("PangoCairo", "1.0")
 from gi.repository import Gdk, Gio, GLib, Gtk, Pango, PangoCairo  # noqa: E402
 
 APP_NAME = "Keeper Keyring"
+WELCOME = "Welcome! I am your Keeper of ideas, secrets, birthdays, and anything else you want me to keep up with."
 REMINDER = "Don't forget to write in your Diary today!"
 
 HELP = """Keeper Keyring help
@@ -115,7 +116,7 @@ def play(name, done=None):
             try:
                 p = Gio.Subprocess.new([player, path], Gio.SubprocessFlags.STDOUT_SILENCE | Gio.SubprocessFlags.STDERR_SILENCE)
                 p.wait_async(None, finish)
-                GLib.timeout_add(5000, finish)
+                GLib.timeout_add(15000, finish)     # longer than the longest sound
                 return
             except GLib.Error:
                 continue
@@ -846,7 +847,7 @@ class DiaryWindow(Gtk.ApplicationWindow):
 
         self.stack.add_named(self.build_create(), "create")
         self.stack.add_named(self.build_unlock(), "unlock")
-        self.welcome = Gtk.Label(label="Welcome to your Diary")
+        self.welcome = Gtk.Label(label=WELCOME, wrap=True, justify=Gtk.Justification.CENTER, max_width_chars=30, margin=24)
         self.welcome.get_style_context().add_class("welcome")
         self.stack.add_named(self.welcome, "welcome")
         self.stack.add_named(self.build_main(), "main")
@@ -892,7 +893,7 @@ window, dialog { font-size: %d%%; }
 .date { font-size: 150%%; font-weight: bold; }
 .quote { font-style: italic; font-size: 110%%; }
 .birthday { font-weight: bold; }
-.welcome { font-size: 260%%; font-weight: bold; }
+.welcome { font-size: 200%%; font-weight: bold; }
 """ % size).encode())
 
     # -- Making and unlocking --
@@ -1207,7 +1208,7 @@ window, dialog { font-size: %d%%; }
 
     def build_settings(self):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, border_width=16)
-        self.s_welcome = Gtk.CheckButton.new_with_mnemonic("The _voice says Welcome to your Diary")
+        self.s_welcome = Gtk.CheckButton.new_with_mnemonic("The _voice welcomes me when I open my diary")
         self.s_reminder = Gtk.CheckButton.new_with_mnemonic("Daily _reminder across the screen")
         self.s_hour = combo([datetime.time(h).strftime("%I %p").lstrip("0") for h in range(24)])
         self.s_minute = combo(["%02d" % m for m in range(0, 60, 5)])

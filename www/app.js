@@ -159,7 +159,7 @@
     const a = new Audio("sounds/" + name + ".wav");
     a.onended = a.onerror = end;
     a.play().catch(end);
-    setTimeout(end, 5000);
+    setTimeout(end, 15000);     // longer than the longest sound
   }
   // The voice first and then the page, so they never talk together.
   function openDiary() {
@@ -176,7 +176,7 @@
     if (N.calendarRun) N.calendarRun();
     if (!settings.welcome) return ready();
     if (leave) leave = null;
-    $("main").replaceChildren(el("p", { className: "welcome", "aria-hidden": "true" }, "Welcome to your Diary"));
+    $("main").replaceChildren(el("p", { className: "welcome", "aria-hidden": "true" }, "Welcome! I am your Keeper of ideas, secrets, birthdays, and anything else you want me to keep up with."));
     $("status").textContent = "";
     play("welcome", ready);
   }
@@ -430,7 +430,7 @@
       };
     }
     show("Settings", [
-      bind(check("The voice says Welcome to your Diary", s.welcome), "welcome"),
+      bind(check("The voice welcomes me when I open my diary", s.welcome), "welcome"),
       bind(check("Daily reminder", s.reminder), "reminder"), field("Reminder time", time),
       field("Size of the words", size), bind(check("High contrast colors", s.contrast), "contrast", look),
       field("Lock by itself when not used", auto), who ? field("Whose Talking Calendar gets the birthdays", who) : null,
