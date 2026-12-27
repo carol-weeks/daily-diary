@@ -83,6 +83,18 @@ class Pages(unittest.TestCase):
         self.d.set_page(START, "  ")
         self.assertEqual(self.d.find("snow"), [])
 
+    def test_diary_from_1_0(self):
+        del self.d.data["books"]
+        self.d.set_page(START, "Old page")
+        self.d.save()
+        e = core.Diary(self.d.path)
+        e.unlock("rose garden")
+        self.assertEqual((e.data["books"], e.page(START)), ([], "Old page"))
+
+    def test_books_finished(self):
+        self.d.data["books"] = [{"finished": "2027-01-05"}, {"finished": "2028-01-05"}, {"finished": ""}]
+        self.assertEqual(self.d.books_finished_in(2027), 1)
+
     def test_birthdays_on(self):
         self.d.data["birthdays"] = [{"name": "Ann", "month": 2, "day": 29, "year": 2000}]
         self.assertEqual(self.d.birthdays_on(D(2027, 2, 28)), ["Today is Ann's birthday, turning 27."])

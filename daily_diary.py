@@ -35,13 +35,15 @@ Alt 2: Notes
 Alt 3: Contacts
 Alt 4: Birthdays
 Alt 5: Settings
+Alt 6: Library
+Alt 7: Reading Log
 
 Keys in the diary
 Alt Page Down: next day
 Alt Page Up: previous day
 Control T: today
 Control G: go to a date
-Control F: find pages you have written
+Control F: find words in the pages you have written
 F2: hear the date, the quote and any birthdays
 
 Keys everywhere
@@ -50,6 +52,12 @@ Control L: lock the diary
 F1: this help
 Control Q: close
 Tab and Shift Tab move between the parts of a page.
+
+The Library
+Every page you write on goes into the Library by itself. There is a shelf for each month. Choose a shelf, or type words to find. Use the arrow keys in the list of pages, and Tab to read the whole page. Press Enter on a page to open it and write more. If you empty a page, it leaves the Library.
+
+The Reading Log
+List the books you read here: the title, the author, when you started, when you finished, and what you thought. Books you are reading now come first, then books you have not started, then finished books, newest first.
 
 Your password
 Your diary is locked with your password. The words are scrambled on this computer, so nobody can read them without it. If you forget the password, choose I forgot my password, and type your recovery code. Without the password or the code, nobody can open the diary, not even the people who made it. Keep the code in a safe place.
@@ -297,7 +305,7 @@ class DayPicker:
 
 class RecordPage(Gtk.Box):
     """A list on the left and the chosen one on the right."""
-    kind = one = ""
+    kind = one = key = ""
 
     def __init__(self, win):
         super().__init__(spacing=12, border_width=12)
@@ -321,13 +329,13 @@ class RecordPage(Gtk.Box):
         self.pack_start(right, True, True, 0)
 
     def placeholder(self):
-        l = Gtk.Label(label="No %s yet" % self.kind.lower(), margin=12)
+        l = Gtk.Label(label="No %s yet" % self.key, margin=12)
         l.show()
         return l
 
     @property
     def records(self):
-        return self.win.diary.data[self.kind.lower()]
+        return self.win.diary.data[self.key]
 
     def order(self, r):
         return r["name"].lower()
@@ -352,7 +360,7 @@ class RecordPage(Gtk.Box):
             self.list.remove(r)
         for rec in sorted(self.records, key=self.order):
             row = Gtk.ListBoxRow()
-            row.add(Gtk.Label(label=self.title(rec), xalign=0, margin=8, ellipsize=Pango.EllipsizeMode.END))
+            row.add(Gtk.Label(label=self.title(rec), xalign=0, margin=8, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, max_width_chars=28))
             row.rec = rec
             name_it(row, self.title(rec))
             self.list.add(row)
@@ -443,7 +451,7 @@ class RecordPage(Gtk.Box):
 
 
 class NotesPage(RecordPage):
-    kind, one, need = "Notes", "note", "Write something first."
+    kind, one, key, need = "Notes", "note", "notes", "Write something first."
 
     def build(self):
         self.first = Gtk.Entry()
@@ -466,7 +474,7 @@ class NotesPage(RecordPage):
 
 
 class ContactsPage(RecordPage):
-    kind, one, need = "Contacts", "contact", "Type a name first."
+    kind, one, key, need = "Contacts", "contact", "contacts", "Type a name first."
     keys = (("phone", "_Phone"), ("email", "_Email"), ("address", "Add_ress"))
 
     def build(self):
@@ -497,7 +505,7 @@ class ContactsPage(RecordPage):
 
 
 class BirthdaysPage(RecordPage):
-    kind, one, need = "Birthdays", "birthday", "Type a name first."
+    kind, one, key, need = "Birthdays", "birthday", "birthdays", "Type a name first."
     warns = ("both", "day", "before")
 
     def build(self):
@@ -593,6 +601,222 @@ class BirthdaysPage(RecordPage):
                 return
         self.win.message("Talking Calendar is not on this computer yet. Your birthdays are ready for it, "
                          "and it will find them when you open it the first time.")
+
+
+class BooksPage(RecordPage):
+    """The reading log: which books, and when they were read."""
+    kind, one, key, need = "Reading Log", "book", "books", "Type the title of the book first."
+    years = list(range(2000, 2061))
+
+    def build(self):
+        self.first = Gtk.Entry()
+        self.author = Gtk.Entry()
+        field(self.grid, 0, "_Title", self.first)
+        field(self.grid, 1, "_Author", self.author)
+        self.started = self.build_date(2, "I have sta_rted this book", "Started")
+        self.finished = self.build_date(4, "I have _finished this book", "Finished")
+        self.view, scroll = text_area("What I thought of it")
+        field(self.grid, 6, "What I thou_ght of it", scroll)
+
+    def build_date(self, line, question, word):
+        check = Gtk.CheckButton.new_with_mnemonic(question)
+        pick = DayPicker(self.years)
+        row = Gtk.Box(spacing=8)
+        for part, choices in (("month", pick.month), ("day", pick.day), ("year", pick.year)):
+            label = Gtk.Label(label="%s %s" % (word, part))
+            label.set_mnemonic_widget(choices)
+            row.pack_start(label, False, False, 0)
+            row.pack_start(choices, False, False, 0)
+        row.set_sensitive(False)
+        check.connect("toggled", lambda c: row.set_sensitive(c.get_active()))
+        self.grid.attach(check, 1, line, 1, 1)
+        self.grid.attach(row, 1, line + 1, 1, 1)
+        return check, pick
+
+    @staticmethod
+    def date_words(day):
+        d = datetime.date.fromisoformat(day)
+        return "%s %d, %d" % (core.MONTHS[d.month - 1], d.day, d.year)
+
+    def title(self, r):
+        by = " by " + r["author"] if r["author"] else ""
+        if r["finished"]:
+            when = "finished " + self.date_words(r["finished"])
+        elif r["started"]:
+            when = "reading since " + self.date_words(r["started"])
+        else:
+            when = "not started"
+        return "%s%s, %s" % (r["name"], by, when)
+
+    def order(self, r):
+        """Books being read, then not started, then finished ones, newest first."""
+        day = r["finished"] or r["started"]
+        group = 2 if r["finished"] else 0 if r["started"] else 1
+        return (group, -datetime.date.fromisoformat(day).toordinal() if day else 0, r["name"].lower())
+
+    def clear(self):
+        self.first.set_text("")
+        self.author.set_text("")
+        self.view.get_buffer().set_text("")
+        for part in (self.started, self.finished):
+            self.set_date(part, "")
+
+    def set_date(self, part, day):
+        check, pick = part
+        d = datetime.date.fromisoformat(day) if day else datetime.date.today()
+        pick.set(d.month, d.day, max(self.years[0], min(self.years[-1], d.year)))
+        check.set_active(bool(day))
+
+    @staticmethod
+    def get_date(part):
+        check, pick = part
+        month, day = pick.get()
+        return datetime.date(pick.years[pick.year.get_active()], month, day).isoformat() if check.get_active() else ""
+
+    def show_record(self, r):
+        self.first.set_text(r["name"])
+        self.author.set_text(r["author"])
+        self.view.get_buffer().set_text(r["about"])
+        self.set_date(self.started, r["started"])
+        self.set_date(self.finished, r["finished"])
+
+    def read(self):
+        name = " ".join(self.first.get_text().split())
+        return {"name": name, "author": " ".join(self.author.get_text().split()), "about": get_text(self.view),
+                "started": self.get_date(self.started), "finished": self.get_date(self.finished)} if name else None
+
+    def after_save(self):
+        b = self.current
+        if b["started"] and b["finished"] and b["finished"] < b["started"]:
+            return " Please check the dates: it is finished before it is started."
+        if b["finished"]:
+            year = int(b["finished"][:4])
+            n = self.win.diary.books_finished_in(year)
+            return " That is %d book%s finished in %d." % (n, "" if n == 1 else "s", year)
+        return ""
+
+
+class LibraryPage(Gtk.Box):
+    """Every page with writing on it comes here by itself, on a shelf for its month."""
+
+    def __init__(self, win):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=8, border_width=12)
+        self.win = win
+        self.filling = False
+        self.months = [None]
+        self.shelf = combo(["All pages"])
+        self.words = Gtk.Entry()
+        grid = Gtk.Grid(row_spacing=8, column_spacing=10)
+        field(grid, 0, "_Shelf", self.shelf)
+        field(grid, 1, "_Find pages with these words", self.words)
+        self.list = name_it(Gtk.ListBox(activate_on_single_click=False), "Pages, newest first")
+        empty = Gtk.Label(label="No pages here yet. When you write on a diary page, it comes here by itself.", margin=12, wrap=True)
+        empty.show()
+        self.list.set_placeholder(empty)
+        shelf_scroll = Gtk.ScrolledWindow(vexpand=True, shadow_type=Gtk.ShadowType.IN)
+        shelf_scroll.add(self.list)
+        self.view, page_scroll = text_area("The chosen page")
+        self.view.set_editable(False)
+        self.pack_start(grid, False, False, 0)
+        self.pack_start(shelf_scroll, True, True, 0)
+        self.pack_start(page_scroll, True, True, 0)
+        self.pack_start(row_of(button("_Open this page to write", self.open_page)), False, False, 0)
+        self.shelf.connect("changed", self.fill)
+        self.words.connect("changed", self.fill)
+        self.words.connect("activate", lambda *_: self.go_to_list())
+        self.list.connect("row-selected", self.on_select)
+        self.list.connect("row-activated", lambda *_: self.open_page())
+
+    def load(self):
+        """The shelves and pages as they are now."""
+        chosen = self.months[max(0, self.shelf.get_active())]
+        pages = self.win.diary.find()
+        self.months = [None]
+        for d, _text in pages:
+            if (d.year, d.month) not in self.months:
+                self.months.append((d.year, d.month))
+        self.filling = True
+        self.shelf.remove_all()
+        for m in self.months:
+            n = sum(1 for d, _t in pages if m in (None, (d.year, d.month)))
+            name = "%s %d" % (core.MONTHS[m[1] - 1], m[0]) if m else "All pages"
+            self.shelf.append_text("%s, %d page%s" % (name, n, "" if n == 1 else "s"))
+        self.shelf.set_active(self.months.index(chosen) if chosen in self.months else 0)
+        self.filling = False
+        self.fill()
+
+    def forget(self):
+        self.filling = True
+        self.empty_list()
+        self.months = [None]
+        self.shelf.remove_all()
+        self.words.set_text("")
+        self.view.get_buffer().set_text("")
+        self.filling = False
+
+    def empty_list(self):
+        for r in self.list.get_children():
+            self.list.remove(r)
+
+    def fill(self, *_):
+        if self.filling or self.win.diary.data is None:
+            return
+        month = self.months[max(0, self.shelf.get_active())]
+        old = self.list.get_selected_row()
+        day = old.day if old else None
+        self.filling = True
+        self.empty_list()
+        keep = None
+        for d, text in self.win.diary.find(self.words.get_text()):
+            if month and month != (d.year, d.month):
+                continue
+            line = "%s: %s" % (core.long_date(d), " ".join(text.split())[:90])
+            row = Gtk.ListBoxRow()
+            row.add(Gtk.Label(label=line, xalign=0, margin=8, ellipsize=Pango.EllipsizeMode.END))
+            row.day = d
+            self.list.add(name_it(row, line))
+            if d == day:
+                keep = row
+        self.list.show_all()
+        rows = self.list.get_children()
+        if rows:
+            self.list.select_row(keep or rows[0])
+        self.filling = False
+        self.on_select()
+
+    def on_select(self, *_):
+        if self.filling:
+            return
+        row = self.list.get_selected_row()
+        text = ""
+        if row:
+            words, who = core.quote_for(row.day)
+            text = "%s\n\u201c%s\u201d  %s\n\n%s" % (core.long_date(row.day), words, who, self.win.diary.page(row.day))
+        b = self.view.get_buffer()
+        b.set_text(text)
+        b.place_cursor(b.get_start_iter())
+
+    def go_to_list(self):
+        rows = self.list.get_children()
+        self.win.say("%d page%s found." % (len(rows), "" if len(rows) == 1 else "s"))
+        if rows:
+            self.list.select_row(rows[0])
+            rows[0].grab_focus()
+
+    def enter(self):
+        """Where the keyboard goes when the tab opens."""
+        row = self.list.get_selected_row()
+        (row or self.words).grab_focus()
+        n = len(self.win.diary.data["pages"])
+        return "%d page%s." % (n, "" if n == 1 else "s") if n else \
+            "No pages here yet. When you write on a diary page, it comes here by itself."
+
+    def open_page(self):
+        row = self.list.get_selected_row()
+        if row:
+            self.win.open_day(row.day)
+        else:
+            self.win.say("No page is chosen.")
 
 
 # ---- The window ----
@@ -861,6 +1085,7 @@ window, dialog { font-size: %d%%; }
         self.loading = False
         for l in (self.date, self.quote, self.facts):
             l.set_text("")
+        self.library.forget()
         for page in self.record_pages:
             page.forget()
         self.go_to_door()
@@ -870,13 +1095,25 @@ window, dialog { font-size: %d%%; }
 
     def build_main(self):
         self.book = Gtk.Notebook()
-        self.record_pages = (NotesPage(self), ContactsPage(self), BirthdaysPage(self))
-        pages = (("Diary", self.build_day()), *((p.kind, p) for p in self.record_pages), ("Settings", self.build_settings()))
-        for name, page in pages:
+        self.record_pages = (NotesPage(self), ContactsPage(self), BirthdaysPage(self), BooksPage(self))
+        self.library = LibraryPage(self)
+        notes, contacts, birthdays, books = self.record_pages
+        # Each tab, and where the keyboard goes when Alt and its number open it.
+        pages = (("Diary", self.build_day(), self.writing.grab_focus), ("Notes", notes, notes.first.grab_focus),
+                 ("Contacts", contacts, contacts.first.grab_focus), ("Birthdays", birthdays, birthdays.first.grab_focus),
+                 ("Settings", self.build_settings(), self.s_welcome.grab_focus),
+                 ("Library", self.library, self.library.enter), ("Reading Log", books, books.first.grab_focus))
+        self.enter_tab = [enter for _name, _page, enter in pages]
+        for name, page, _enter in pages:
             self.book.append_page(page, Gtk.Label(label=name))
             name_it(page, name)
-        self.book.connect("switch-page", lambda *_: self.commit_all())
+        self.book.connect("switch-page", self.on_tab)
         return self.book
+
+    def on_tab(self, _book, page, _number):
+        self.commit_all()
+        if page is self.library and self.diary.data is not None:
+            self.library.load()
 
     def build_day(self):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, border_width=12)
@@ -962,54 +1199,9 @@ window, dialog { font-size: %d%%; }
             self.say("Your diary goes from %s to %s. This is %s." % tuple(core.long_date(x) for x in (first, last, self.day)))
 
     def find(self):
-        self.commit_all()
-        d = self.dialog(title="Pages you have written", modal=True, default_width=640, default_height=480)
-        d.add_button("_Close", Gtk.ResponseType.CLOSE)
-        box = d.get_content_area()
-        box.set_border_width(12)
-        box.set_spacing(8)
-        words = Gtk.Entry()
-        grid = Gtk.Grid(column_spacing=10)
-        field(grid, 0, "_Find pages with these words", words)
-        results = name_it(Gtk.ListBox(activate_on_single_click=False), "Pages, newest first")
-        scroll = Gtk.ScrolledWindow(vexpand=True, shadow_type=Gtk.ShadowType.IN)
-        scroll.add(results)
-        box.pack_start(grid, False, False, 0)
-        box.pack_start(scroll, True, True, 0)
-        chosen = []
-
-        def fill(*_):
-            for r in results.get_children():
-                results.remove(r)
-            for day, text in self.diary.find(words.get_text()):
-                line = "%s: %s" % (core.long_date(day), " ".join(text.split())[:90])
-                row = Gtk.ListBoxRow()
-                row.add(Gtk.Label(label=line, xalign=0, margin=8, ellipsize=Pango.EllipsizeMode.END))
-                row.day = day
-                results.add(name_it(row, line))
-            results.show_all()
-
-        def search(*_):
-            rows = results.get_children()
-            self.say("%d page%s found." % (len(rows), "" if len(rows) == 1 else "s"))
-            if rows:
-                results.select_row(rows[0])
-                rows[0].grab_focus()
-
-        def choose(_list, row):
-            chosen.append(row.day)
-            d.response(Gtk.ResponseType.CLOSE)
-
-        words.connect("changed", fill)
-        words.connect("activate", search)
-        results.connect("row-activated", choose)
-        fill()
-        d.show_all()
-        words.grab_focus()
-        d.run()
-        d.destroy()
-        if chosen:
-            self.open_day(chosen[0])
+        self.book.set_current_page(self.book.page_num(self.library))
+        self.library.words.grab_focus()
+        self.say("Library. Type the words to find, then press Enter.")
 
     # -- Settings --
 
@@ -1179,16 +1371,12 @@ window, dialog { font-size: %d%%; }
             return True
         if self.diary.data is None or self.stack.get_visible_child_name() != "main":
             return False
-        if alt and key in "12345":
-            self.book.set_current_page(int(key) - 1)
+        if alt and len(key) == 1 and key in "1234567":
             page = int(key) - 1
-            if page == 0:
-                self.writing.grab_focus()
-            elif page == 4:
-                self.s_welcome.grab_focus()
-            else:
-                self.record_pages[page - 1].first.grab_focus()
-            self.say(self.book.get_tab_label_text(self.book.get_nth_page(page)) + ".")
+            self.book.set_current_page(page)
+            more = self.enter_tab[page]()
+            name = self.book.get_tab_label_text(self.book.get_nth_page(page)) + "."
+            self.say(name + " " + more if isinstance(more, str) else name)
             return True
         actions = {"s": self.save_now, "l": self.lock, "t": self.today, "g": self.go_to_date, "f": self.find}
         if ctrl and not alt and key in actions:
