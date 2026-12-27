@@ -21,7 +21,7 @@ import subprocess
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 YEARS = 4
 FIRST_DAY = datetime.date(2027, 1, 1)      # so four years end on December 31, 2030
 HERE = os.path.dirname(os.path.abspath(__file__))
