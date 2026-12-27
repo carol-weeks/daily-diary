@@ -7,9 +7,12 @@ focus() { local w; for i in 1 2 3 4 5 6 7 8 9 10; do w=$(xdotool search --onlyvi
   [ -n "$w" ] && xdotool windowfocus --sync "$w" || { echo "FAILED: no window $1"; fail=1; }; sleep 0.4; }
 pic() { import -window root "$PICS/$1.png"; }
 said() { grep -q "SAY: .*$1" "$DD_LOG"; }
+# A pretend clock, so the tests do not depend on the real date.
+export FAKETIME_DONT_FAKE_MONOTONIC=1
+MARCH="@2027-03-10 20:30:00"; WHEN=$MARCH; [ $PART = reminder ] && WHEN="@2026-12-26 20:30:00"
 python3 "$HERE/fake_linda.py" "$DD_LOG" & L=$!
 sleep 1
-"$APP" 2>"$T/err" & A=$!
+faketime -f "$WHEN" "$APP" 2>"$T/err" & A=$!
 focus "Daily Diary"; sleep 0.5
 [ $fail = 0 ] || { cat "$T/err"; kill $L $A 2>/dev/null; exit 1; }
 make() { t "rose"; k Return; t "rose"; k Return; focus "Your recovery code"; k alt+k; focus "Daily Diary"; sleep 2; }
@@ -24,15 +27,15 @@ focus "Your recovery code"; pic 2-code
 CODE=$(python3 "$HERE/tree.py" >/dev/null; k ctrl+a; k ctrl+c; sleep 0.2; xclip -o -selection clipboard 2>/dev/null)
 k alt+k; focus "Daily Diary"; sleep 2.5
 ok "welcome voice played" 'grep -q "paplay .*welcome.wav" "$DD_LOG"'
-ok "date and quote said" 'said "20[0-9][0-9]\. Quote of the day: "'
-ok "voice before the page" '[ $(grep -n welcome.wav "$DD_LOG" | head -1 | cut -d: -f1) -lt $(grep -n "Quote of the day" "$DD_LOG" | head -1 | cut -d: -f1) ]'
+ok "date and quote said" 'said "20[0-9][0-9]\. Famous quote of the day: "'
+ok "voice before the page" '[ $(grep -n welcome.wav "$DD_LOG" | head -1 | cut -d: -f1) -lt $(grep -n "Famous quote of the day" "$DD_LOG" | head -1 | cut -d: -f1) ]'
 ok "reminder timer turned on" 'grep -q "systemctl --user enable daily-diary-reminder.timer" "$DD_LOG"'
 t "Today I made cookies."; sleep 2; pic 3-diary
 python3 "$HERE/tree.py" > "$T/tree1"; :
 ok "page has focus and a name" 'grep -q "text | Diary page for .*FOCUSED" "$T/tree1"'
 ok "today counts as written" 'grep -q "last_written\": \"20" "$XDG_CONFIG_HOME/daily-diary/settings.json"'
 k alt+Page_Down; ok "next day" 'said "This page is empty"'
-k alt+Page_Up; k alt+Page_Up; ok "first page" 'said "first page of your diary"'
+k alt+Page_Up
 k ctrl+g; focus "Go to a date"; pic 4-goto; k alt+g; focus "Daily Diary"
 k ctrl+f; focus "Pages you have written"; t "cookies"; k Return; ok "find" 'said "1 page found"'; pic 5-find; k Return; focus "Daily Diary"
 ok "find opens the page" 'said "You have written on this page"'
@@ -57,9 +60,8 @@ k alt+4; t "Joe"; k Tab; k Tab; k Tab; t "1960"; k alt+s; ok "birthday saved" 's
 python3 "$HERE/tree.py" > "$T/tree4"
 ok "birthday is in Talking Calendar twice (day before, day)" '[ $(grep -c "Joe.s birthday, born 1960" "$TC/players/Carol/reminders.txt") = 2 ]'
 cat "$TC/players/Carol/reminders.txt"
-# All-day reminders ring "a minute ago", so the check works at any hour.
-m=$(( 10#$(date +%H) * 60 + 10#$(date +%M) - 1 )); echo "allday=$(( m < 0 ? 0 : m ))" > "$TC/players/Carol/settings.cfg"
-[ -x "${TC_HELPER:-}" ] && { "$TC_HELPER" --list | tee "$T/due"; ok "Talking Calendar's own helper reads it" 'grep -q "due: Joe.s birthday" "$T/due"'; }
+echo "allday=$(( 20 * 60 ))" > "$TC/players/Carol/settings.cfg"
+[ -x "${TC_HELPER:-}" ] && { faketime -f "$MARCH" "$TC_HELPER" --list | tee "$T/due"; ok "Talking Calendar's own helper reads it" 'grep -q "due: Joe.s birthday" "$T/due"'; }
 ok "the lists have labels" 'grep -q "combo box | .* | Month" "$T/tree4" && grep -q "combo box | .* | Day" "$T/tree4"'
 k alt+5; pic 9-settings; python3 "$HERE/tree.py" > "$T/tree5"
 k alt+1; pic 10-birthday-on-page; k F2; ok "birthday on its page" 'said "Today is Joe.s birthday, turning"'
@@ -71,15 +73,22 @@ ok "notes and contacts are not readable in the files" '! grep -rqi "Milk\|555 01
 ;;
 reminder)
 make
-t "Hello"; sleep 2; k ctrl+q; sleep 1
+ok "begins on January 1, 2027" 'said "Your diary begins on Friday, January 1, 2027"'
+k alt+Page_Up; ok "first page" 'said "first page of your diary"'
+k ctrl+t; ok "today is not there yet" 'said "goes from Friday, January 1, 2027 to Tuesday, December 31, 2030"'; pic 0-first
+k ctrl+q; sleep 1
+faketime -f "$WHEN" "$APP" --remind; ok "no reminder before the diary begins" '! said "forget to write"'
+faketime -f "$MARCH" "$APP" 2>>"$T/err" & A=$!
+focus "Daily Diary"; t "rose"; k Return; sleep 2.5; t "Hello"; sleep 2; k ctrl+q; sleep 1
+ok "opens on today" 'said "Wednesday, March 10, 2027"'
 # The reminder: quiet when written today, across the screen when not.
-"$APP" --remind; ok "no reminder when already written" '! said "forget to write"'
+faketime -f "$MARCH" "$APP" --remind; ok "no reminder when already written" '! said "forget to write"'
 rm "$XDG_CONFIG_HOME/daily-diary/settings.json"
-"$APP" --remind 2>>"$T/err" & R=$!
+faketime -f "$MARCH" "$APP" --remind 2>>"$T/err" & R=$!
 sleep 5; pic 13-banner1; sleep 4; pic 14-banner2; wait $R
 ok "reminder said and chimed" 'said "forget to write in your Diary today" && grep -q "paplay .*reminder.wav" "$DD_LOG"'
 kill $L; wait $L 2>/dev/null
-"$APP" --remind 2>>"$T/err"; ok "spoken without a screen reader" 'grep -q "spd-say .*forget to write" "$DD_LOG"'
+faketime -f "$MARCH" "$APP" --remind 2>>"$T/err"; ok "spoken without a screen reader" 'grep -q "spd-say .*forget to write" "$DD_LOG"'
 ;;
 esac
 kill $L 2>/dev/null

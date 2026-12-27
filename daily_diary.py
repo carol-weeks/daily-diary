@@ -27,7 +27,7 @@ REMINDER = "Don't forget to write in your Diary today!"
 
 HELP = """Daily Diary help
 
-Your diary has one page for every day, for four years. At the top of every page are the date and a quote of the day. Everything is saved by itself as you write.
+Your diary has one page for every day, for four years: January 1, 2027 to December 31, 2030. At the top of every page are the date and a famous quote of the day. Everything is saved by itself as you write.
 
 The tabs
 Alt 1: Diary
@@ -56,7 +56,7 @@ Your diary is locked with your password. The words are scrambled on this compute
 The diary also locks by itself when you have not used it for a while. You can change this in Settings.
 
 The daily reminder
-Once a day a message goes across the top of the screen, with a chime, and it is spoken. It does not come if you have already written that day. Click it to make it go away. You choose the time in Settings.
+Once a day a message goes across the top of the screen, with a chime, and it is spoken. It starts on January 1, 2027. It does not come if you have already written that day. Click it to make it go away. You choose the time in Settings.
 
 Birthdays
 A birthday shows at the top of its diary page. It also goes into Talking Calendar, which reminds you the day before, on the day, or both. Talking Calendar has no diary password, so the names and dates of these birthdays can be read there. If Talking Calendar is open, close it, and the birthday goes in then.
@@ -182,7 +182,8 @@ class Banner(Gtk.Window):
 
 def remind(always=False):
     core.tc_run_queue()
-    if not always and core.load_settings()["last_written"] == datetime.date.today().isoformat():
+    today = datetime.date.today()
+    if not always and (today < core.FIRST_DAY or core.load_settings()["last_written"] == today.isoformat()):
         return 0
 
     def spoken(by_screen_reader):
@@ -696,7 +697,7 @@ window, dialog { font-size: %d%%; }
         show = Gtk.CheckButton.new_with_mnemonic("_Show the password")
         show.connect("toggled", lambda c: [e.set_visibility(c.get_active()) for e in (self.new1, self.new2)])
         words = self.about = readable()
-        words.set_text("Your diary will have a page for every day for four years, starting today. "
+        words.set_text("Your diary will have a page for every day for four years, from January 1, 2027 to December 31, 2030. "
                        "First choose a password to lock it, with 4 or more letters or numbers. A longer one is safer.")
         name_it(self.new1, "Choose a password", "Welcome to Daily Diary. " + words.get_text())
         return self.door("Make your diary", words, grid, show, button("_Make my diary", self.create))
@@ -836,6 +837,8 @@ window, dialog { font-size: %d%%; }
             self.stack.set_visible_child_name("main")
             self.writing.grab_focus()
             words = self.day_words()
+            if datetime.date.today() < self.diary.first_day:
+                words = "Your diary begins on %s. " % core.long_date(self.diary.first_day) + words
             if datetime.date.today() > self.diary.last_day:
                 words = "Your diary's last page was %s. To go on, choose Add four more years in Settings. " % core.long_date(self.diary.last_day) + words
             self.say(words)
@@ -891,7 +894,7 @@ window, dialog { font-size: %d%%; }
 
     def day_words(self):
         words, who = core.quote_for(self.day)
-        parts = [core.long_date(self.day) + ".", *self.diary.birthdays_on(self.day), "Quote of the day: %s %s." % (words, who.rstrip("."))]
+        parts = [core.long_date(self.day) + ".", *self.diary.birthdays_on(self.day), "Famous quote of the day: %s %s." % (words, who.rstrip("."))]
         return " ".join(parts)
 
     def show_day_facts(self):
@@ -902,7 +905,7 @@ window, dialog { font-size: %d%%; }
     def show_day(self, speak=True):
         words, who = core.quote_for(self.day)
         self.date.set_text(core.long_date(self.day))
-        self.quote.set_text("Quote of the day: \u201c%s\u201d  %s" % (words, who))
+        self.quote.set_text("Famous quote of the day: \u201c%s\u201d  %s" % (words, who))
         self.show_day_facts()
         self.loading = True
         b = self.writing.get_buffer()
@@ -928,7 +931,10 @@ window, dialog { font-size: %d%%; }
             self.open_day(d)
 
     def today(self):
-        self.open_day(datetime.date.today())
+        today = datetime.date.today()
+        self.open_day(today)
+        if self.day != today:
+            self.say("Today is not in your diary. It goes from %s to %s." % (core.long_date(self.diary.first_day), core.long_date(self.diary.last_day)))
 
     def go_to_date(self):
         first, last = self.diary.first_day, self.diary.last_day

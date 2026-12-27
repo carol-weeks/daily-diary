@@ -2,7 +2,7 @@
 # Window test on a hidden screen, with its own folders, D-Bus, sound and speech.
 # Usage: tests/window_check.sh PATH_TO_daily-diary [FOLDER_FOR_PICTURES] [PART]
 # The parts (diary, records, reminder) run at the same time, each in its own session.
-# Needs Xvfb, xdotool, import (ImageMagick), dbus-run-session and python3 with Atspi.
+# Needs faketime, Xvfb, xdotool, import (ImageMagick), dbus-run-session and python3 with Atspi.
 set -u
 APP=$1; HERE=$(cd "$(dirname "$0")" && pwd)
 if [ -z "${3:-}" ]; then

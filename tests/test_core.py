@@ -14,22 +14,24 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import diary_core as core  # noqa: E402
 
 D = datetime.date
-START = D(2026, 12, 26)
+START = D(2027, 1, 1)
 
 
 class Pages(unittest.TestCase):
     def setUp(self):
         self.d = core.Diary(tempfile.mkdtemp() + "/diary.json")
-        self.code = self.d.create("rose garden", START)
+        self.code = self.d.create("rose garden")
 
     def test_four_years(self):
-        self.assertEqual(self.d.last_day, D(2030, 12, 25))
+        self.assertEqual(self.d.last_day, D(2030, 12, 31))
         self.assertEqual((self.d.last_day - self.d.first_day).days + 1, 1461)
         self.assertEqual(self.d.clamp(D(2020, 1, 1)), START)
-        self.assertEqual(self.d.clamp(D(2040, 1, 1)), D(2030, 12, 25))
+        self.assertEqual(self.d.clamp(D(2040, 1, 1)), D(2030, 12, 31))
 
     def test_quotes(self):
         days = [START + datetime.timedelta(days=i) for i in range(1461)]
+        for _, who in core.QUOTES:       # famous people only
+            self.assertNotRegex(who.lower(), "proverb|unknown|blessing|^$")
         last = {}
         for i, d in enumerate(days):
             q = core.quote_for(d)
@@ -75,9 +77,9 @@ class Pages(unittest.TestCase):
 
     def test_find_and_empty(self):
         self.d.set_page(START, "Snow today")
-        self.d.set_page(D(2027, 1, 1), "New year")
-        self.assertEqual([x[0] for x in self.d.find()], [D(2027, 1, 1), START])
-        self.assertEqual([x[0] for x in self.d.find("SNOW december")], [START])
+        self.d.set_page(D(2027, 2, 1), "New year")
+        self.assertEqual([x[0] for x in self.d.find()], [D(2027, 2, 1), START])
+        self.assertEqual([x[0] for x in self.d.find("SNOW january")], [START])
         self.d.set_page(START, "  ")
         self.assertEqual(self.d.find("snow"), [])
 
@@ -112,12 +114,12 @@ class TalkingCalendar(unittest.TestCase):
         a = self.entry()
         self.assertTrue(core.tc_change(None, a))
         self.assertTrue(core.tc_change(None, a))        # twice is still once
-        self.assertEqual([r[1:] for r in self.rows()[1:]], [["2026-03-05", "allday", "yearly", "1440", "0", "0", "Joe's birthday"],
-                                           ["2026-03-05", "allday", "yearly", "0", "0", "0", "Joe's birthday"]])
+        self.assertEqual([r[1:] for r in self.rows()[1:]], [["2027-03-05", "allday", "yearly", "1440", "0", "0", "Joe's birthday"],
+                                           ["2027-03-05", "allday", "yearly", "0", "0", "0", "Joe's birthday"]])
         self.assertEqual(len({r[0] for r in self.rows()}), 3)
         b = self.entry(day=6, warn="day", year=1960)
         core.tc_change(a, b)
-        self.assertEqual([r[1:] for r in self.rows()[1:]], [["2026-03-06", "allday", "yearly", "0", "0", "0", "Joe's birthday, born 1960"]])
+        self.assertEqual([r[1:] for r in self.rows()[1:]], [["2027-03-06", "allday", "yearly", "0", "0", "0", "Joe's birthday, born 1960"]])
         core.tc_change(b, None)
         self.assertEqual(open(self.path).read(), core.TC_HEADER + self.mine)
 

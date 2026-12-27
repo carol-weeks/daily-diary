@@ -23,6 +23,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 VERSION = "1.0.0"
 YEARS = 4
+FIRST_DAY = datetime.date(2027, 1, 1)      # so four years end on December 31, 2030
 HERE = os.path.dirname(os.path.abspath(__file__))
 SHARE = os.environ.get("DAILY_DIARY_SHARE", HERE)
 MONTHS = list(calendar.month_name)[1:]
@@ -135,17 +136,16 @@ class Diary:
         salt = secrets.token_bytes(16)
         self.locks[name] = {"salt": _b64(salt), "key": _seal(_key_from(secret, salt), self.key, name.encode())}
 
-    def create(self, password, today=None):
+    def create(self, password):
         """Makes a new diary and gives its recovery code."""
         if self.exists():
             raise FileExistsError(self.path)
-        start = today or datetime.date.today()
         code = new_recovery_code()
         self.key = secrets.token_bytes(32)
         self.locks = {}
         self._lock_with("password", password)
         self._lock_with("recovery", clean_code(code))
-        self.data = {"start": start.isoformat(), "years": YEARS, "pages": {},
+        self.data = {"start": FIRST_DAY.isoformat(), "years": YEARS, "pages": {},
                      "notes": [], "contacts": [], "birthdays": []}
         self.save()
         return code
