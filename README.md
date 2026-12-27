@@ -2,8 +2,8 @@
 
 A locked diary for four years, for blind and sighted people. Works with Linda, Orca, the keyboard and the mouse. For Linux and Sona.
 
-- One page for every day for four years (1,461 pages), starting the day you make it. You can add four more years.
-- The date and a quote of the day at the top of every page. No quote comes twice within a year.
+- One page for every day for four years (1,461 pages), from January 1, 2027 to December 31, 2030. You can add four more years.
+- The date and a famous quote of the day at the top of every page. No quote comes twice within a year.
 - A voice says "Welcome to your Diary" when you open it.
 - A daily reminder goes across the top of the screen, with a chime, and is spoken. It stays quiet if you already wrote that day.
 - Locked with your password (AES-256). A recovery code opens it if you forget the password. Without one of the two, nobody can open it.
@@ -26,7 +26,7 @@ The pages, notes, contacts and birthdays are locked in `~/.local/share/DailyDiar
 
 ## Credits
 
-The voice is Piper's Kristin voice, made from LibriVox recordings (public domain). The chime was made for this program (`tools/make_sounds.py`). The quotes come from Sona Daily Wisdom.
+The voice is Piper's Kristin voice, made from LibriVox recordings (public domain). The chime was made for this program (`tools/make_sounds.py`). Most of the quotes come from Sona Daily Wisdom.
 
 ## License
 
