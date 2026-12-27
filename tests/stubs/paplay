@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Stand-in: writes down what it was asked to do.
+echo "paplay $*" >> "$DD_LOG"
+sleep 1

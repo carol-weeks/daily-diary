@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Daily Diary
+GenericName=Locked Diary
+Comment=A locked diary for four years, with notes, contacts and birthdays. For blind and sighted people.
+Exec=daily-diary
+Icon=org.sona.DailyDiary
+Terminal=false
+Categories=Office;Utility;
+Keywords=diary;journal;notes;contacts;birthdays;password;accessible;screen reader;

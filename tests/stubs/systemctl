@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Stand-in: writes down what it was asked to do.
+echo "systemctl $*" >> "$DD_LOG"
