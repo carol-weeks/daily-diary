@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Daily Diary. Copyright (C) 2026 Carol and Josh (jhdrummer3).
+// Keeper Keyring. Copyright (C) 2026 Carol and Josh (jhdrummer3).
 // Puts birthdays into Talking Calendar's reminders.txt, as diary_core.py does on Linux.
 // While Talking Calendar is open, changes wait in a queue until it is closed.
 "use strict";

@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Build Daily Diary for Android: cd mobile/android && nix-shell sdk.nix --run ./build.sh
-# Makes build/DailyDiary.apk with the app from ../www, signed with release.keystore.
+# Build Keeper Keyring for Android: cd mobile/android && nix-shell sdk.nix --run ./build.sh
+# Makes build/KeeperKeyring.apk with the app from ../www, signed with release.keystore.
 # Keep release.keystore and its password file safe (they are not in git):
 # phones only accept updates signed with the same key.
 set -euo pipefail
 cd "$(dirname "$0")"
 BT=$ANDROID_HOME/build-tools/35.0.0
 JAR=$ANDROID_HOME/platforms/android-35/android.jar
-VERSION_CODE=${VERSION_CODE:-1}
-VERSION_NAME=${VERSION_NAME:-1.2.0}
+VERSION_CODE=${VERSION_CODE:-2}
+VERSION_NAME=${VERSION_NAME:-1.2.1}
 :
 rm -rf build && mkdir -p build/gen build/classes build/dex build/assets
 cp -rL ../../www build/assets/www
@@ -28,9 +28,9 @@ if [ ! -f release.keystore ]; then
   chmod 600 release.keystore.password
   keytool -genkeypair -keystore release.keystore -storepass "$PASS" -keypass "$PASS" \
     -alias dailydiary -keyalg RSA -keysize 3072 -validity 10000 \
-    -dname "CN=Daily Diary" >/dev/null 2>&1
+    -dname "CN=Keeper Keyring" >/dev/null 2>&1
 fi
 "$BT/apksigner" sign --ks release.keystore --ks-key-alias dailydiary \
-  --ks-pass file:release.keystore.password --out build/DailyDiary.apk build/aligned.apk
-"$BT/apksigner" verify build/DailyDiary.apk
-echo "Built build/DailyDiary.apk"
+  --ks-pass file:release.keystore.password --out build/KeeperKeyring.apk build/aligned.apk
+"$BT/apksigner" verify build/KeeperKeyring.apk
+echo "Built build/KeeperKeyring.apk"

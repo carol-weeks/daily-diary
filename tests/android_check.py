@@ -1,4 +1,4 @@
-# Daily Diary. Copyright (C) 2026 Carol and Josh (jhdrummer3). AGPL-3.0-or-later.
+# Keeper Keyring. Copyright (C) 2026 Carol and Josh (jhdrummer3). AGPL-3.0-or-later.
 """Uses the phone app on an emulator that is already running, through the same view of the screen TalkBack has.
 Usage: ADB=path/to/adb python3 tests/android_check.py SERIAL APK [FOLDER_FOR_PICTURES]"""
 import os

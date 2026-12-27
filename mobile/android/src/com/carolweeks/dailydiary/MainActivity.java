@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Daily Diary for Android. Copyright (C) 2026 Carol and Josh (jhdrummer3).
+// Keeper Keyring for Android. Copyright (C) 2026 Carol and Josh (jhdrummer3).
 // Shows the pages (assets/www) and gives them the phone's files, reminder and calendar. It never uses the internet.
 package com.carolweeks.dailydiary;
 
