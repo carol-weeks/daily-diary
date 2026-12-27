@@ -25,7 +25,7 @@ ok "short password refused" 'said "too short"'
 k ctrl+a; t "rose"; k Return; t "rose"; k Return
 focus "Your recovery code"; pic 2-code
 CODE=$(python3 "$HERE/tree.py" >/dev/null; k ctrl+a; k ctrl+c; sleep 0.2; xclip -o -selection clipboard 2>/dev/null)
-k alt+k; focus "Keeper Keyring"; sleep 2.5
+k alt+k; focus "Keeper Keyring"; sleep 0.3; pic 2b-welcome; sleep 2.5
 ok "welcome voice played" 'grep -q "paplay .*welcome.wav" "$DD_LOG"'
 ok "date and quote said" 'said "20[0-9][0-9]\. Famous quote of the day: "'
 ok "voice before the page" '[ $(grep -n welcome.wav "$DD_LOG" | head -1 | cut -d: -f1) -lt $(grep -n "Famous quote of the day" "$DD_LOG" | head -1 | cut -d: -f1) ]'
