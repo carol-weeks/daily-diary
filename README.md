@@ -7,6 +7,8 @@ A locked diary for four years, for blind and sighted people. Works with Linda, O
 - A voice says "Welcome to your Diary" when you open it.
 - A daily reminder goes across the top of the screen, with a chime, and is spoken. It stays quiet if you already wrote that day.
 - Locked with your password (AES-256). A recovery code opens it if you forget the password. Without one of the two, nobody can open it.
+- A Library: every page you write on goes there by itself, on a shelf for its month, with a search.
+- A Reading Log for books: title, author, when you started and finished, and what you thought.
 - Extra pages for notes, contacts and birthdays.
 - Birthdays show on their diary page and go into [Talking Calendar](https://github.com/sona-groop/talking-calendar), which reminds you.
 
@@ -18,7 +20,7 @@ With Nix: `nix-build`, then `result/bin/daily-diary`. Or `nix profile install -f
 
 ## What is private
 
-The pages, notes, contacts and birthdays are locked in `~/.local/share/DailyDiary/diary.json`. Birthdays you send to Talking Calendar can be read there without the diary password. The settings file only holds choices and the last date you wrote.
+The pages, notes, contacts, birthdays and reading log are locked in `~/.local/share/DailyDiary/diary.json`. Birthdays you send to Talking Calendar can be read there without the diary password. The settings file only holds choices and the last date you wrote.
 
 ## Tests
 

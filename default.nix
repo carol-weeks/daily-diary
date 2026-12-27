@@ -3,7 +3,7 @@
 
 pkgs.python3Packages.buildPythonApplication {
   pname = "daily-diary";
-  version = "1.0.0";
+  version = "1.1.0";
   format = "other";
   src = pkgs.lib.cleanSource ./.;
   nativeBuildInputs = [ pkgs.wrapGAppsHook3 pkgs.gobject-introspection ];
@@ -33,7 +33,7 @@ pkgs.python3Packages.buildPythonApplication {
   '';
   # The finished program starts and finds all its parts.
   doInstallCheck = true;
-  installCheckPhase = "$out/bin/daily-diary --version | grep -q 1.0.0";
+  installCheckPhase = "$out/bin/daily-diary --version | grep -q 1.1.0";
   meta = {
     description = "A locked daily diary for four years, for blind and sighted people";
     license = pkgs.lib.licenses.agpl3Plus;

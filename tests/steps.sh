@@ -37,7 +37,7 @@ ok "today counts as written" 'grep -q "last_written\": \"20" "$XDG_CONFIG_HOME/d
 k alt+Page_Down; ok "next day" 'said "This page is empty"'
 k alt+Page_Up
 k ctrl+g; focus "Go to a date"; pic 4-goto; k alt+g; focus "Daily Diary"
-k ctrl+f; focus "Pages you have written"; t "cookies"; k Return; ok "find" 'said "1 page found"'; pic 5-find; k Return; focus "Daily Diary"
+k ctrl+f; t "cookies"; k Return; ok "find" 'said "1 page found"'; pic 5-find; k Return
 ok "find opens the page" 'said "You have written on this page"'
 k ctrl+l; ok "locked" 'said "Your diary is locked"'; pic 12-locked
 python3 "$HERE/tree.py" > "$T/tree6"; ok "nothing readable when locked" '! grep -qi "cookies" "$T/tree6"'
@@ -70,6 +70,29 @@ k ctrl+l; python3 "$HERE/tree.py" > "$T/tree6"
 ok "nothing readable when locked" '! grep -qi "Joe\|Mary\|Shopping" "$T/tree6"'
 k ctrl+q; sleep 1; ok "closed" '! kill -0 $A 2>/dev/null'
 ok "notes and contacts are not readable in the files" '! grep -rqi "Milk\|555 0100" "$XDG_DATA_HOME" "$XDG_CONFIG_HOME"'
+;;
+library)
+make
+k alt+6; ok "empty library says so" 'said "Library. No pages here yet"'; k alt+1
+t "Snow in March"; k alt+Page_Down; t "Second page"
+k alt+6; python3 "$HERE/tree.py" > "$T/tree2"; pic 15-library
+ok "written pages went in by themselves" '[ $(grep -c "list item | .*March 1[01], 2027: S" "$T/tree2") = 2 ]'
+ok "keyboard is on the newest page" 'grep -q "list item | Thursday, March 11.*FOCUSED" "$T/tree2"'
+ok "says how many pages" 'said "Library. 2 pages"'
+ok "a shelf for the month" 'grep -q "combo box | All pages, 2 pages | Shelf" "$T/tree2"'
+k Down; k Return; ok "Enter opens the page" 'said "Wednesday, March 10, 2027.*You have written on this page"'
+k ctrl+a; k BackSpace; k alt+6; python3 "$HERE/tree.py" > "$T/tree3"
+ok "an emptied page leaves" '[ $(grep -c "list item" "$T/tree3") = 1 ]'
+k alt+7; t "Heidi"; k Tab; t "Johanna Spyri"; k alt+r; k alt+s; ok "book being read" 'said "Saved Heidi by Johanna Spyri, reading since March 10, 2027"'
+k alt+f; k alt+s; ok "book finished" 'said "Heidi by Johanna Spyri, finished March 10, 2027. That is 1 book finished in 2027"'
+k alt+g; t "Lovely"; k alt+w; t "Black Beauty"; k alt+1; k alt+7; pic 16-books
+python3 "$HERE/tree.py" > "$T/tree4"
+ok "both books, the finished one last" '[ "$(grep "list item" "$T/tree4" | cut -d"|" -f2 | cut -c2-6 | tr "\n" " ")" = "Black Heidi " ]'
+ok "date lists have labels" 'grep -q "combo box | March | Started month" "$T/tree4" && grep -q "combo box | 2027 | Finished year" "$T/tree4"'
+k ctrl+l; python3 "$HERE/tree.py" > "$T/tree5"; ok "nothing readable when locked" '! grep -qi "Heidi\|Beauty\|Second page" "$T/tree5"'
+t "rose"; k Return; sleep 2.5; k alt+7; python3 "$HERE/tree.py" > "$T/tree6"; ok "books are kept" '[ $(grep -c "list item" "$T/tree6") = 2 ]'
+k ctrl+q; sleep 1; ok "closed" '! kill -0 $A 2>/dev/null'
+ok "books are not readable in the files" '! grep -rqi "Heidi\|Spyri" "$XDG_DATA_HOME" "$XDG_CONFIG_HOME"'
 ;;
 reminder)
 make

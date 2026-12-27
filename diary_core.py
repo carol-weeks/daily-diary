@@ -21,7 +21,7 @@ import subprocess
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 YEARS = 4
 FIRST_DAY = datetime.date(2027, 1, 1)      # so four years end on December 31, 2030
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -146,7 +146,7 @@ class Diary:
         self._lock_with("password", password)
         self._lock_with("recovery", clean_code(code))
         self.data = {"start": FIRST_DAY.isoformat(), "years": YEARS, "pages": {},
-                     "notes": [], "contacts": [], "birthdays": []}
+                     "notes": [], "contacts": [], "birthdays": [], "books": []}
         self.save()
         return code
 
@@ -169,6 +169,7 @@ class Diary:
             data = json.loads(_open(key, sealed_data, b"diary"))
         except (InvalidTag, ValueError) as e:
             raise DamagedDiary(str(e))
+        data.setdefault("books", [])        # diaries from before 1.1.0
         self.key, self.locks, self.data = key, locks, data
 
     def change_password(self, password):
@@ -220,6 +221,9 @@ class Diary:
             if all(w in hay for w in want):
                 found.append((d, text))
         return found
+
+    def books_finished_in(self, year):
+        return sum(1 for b in self.data["books"] if b["finished"].startswith("%d-" % year))
 
     def birthdays_on(self, d):
         out = []
