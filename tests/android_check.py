@@ -117,11 +117,16 @@ typing(boxes()[1], "rose")
 hide_keyboard()
 press("Make my diary")
 # The phone asks to allow notifications.
-n = next((n for n in [find("^Allow$|Your recovery code")] if words(n) == "Allow"), None)
-if n:
-    tap(n)
-    if any(words(m) == "Allow" for m in nodes()):
+find("^Allow$|Your recovery code")
+for _ in range(10):      # a busy phone can miss a tap
+    seen = nodes()
+    if any("Your recovery code" in words(m) for m in seen):
+        break
+    n = next((m for m in seen if words(m) == "Allow"), None)
+    if n:
+        print("tapping Allow at", n["bounds"], flush=True)
         tap(n)
+    time.sleep(0.7)
 find("Your recovery code")
 code = next(words(n) for n in nodes() if re.fullmatch(r"(\d{4} ){4}\d{4}", words(n)))
 ok("makes a diary, with a recovery code")
