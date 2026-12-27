@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
-/* Daily Diary. Copyright (C) 2026 Carol and Josh (jhdrummer3). */
+/* Keeper Keyring. Copyright (C) 2026 Carol and Josh (jhdrummer3). */
 * { box-sizing: border-box; }
 :root { --paper: #f7f3fc; --ink: #241a3a; --line: #5b2a86; --box: #fff; --hot: #e6d8fa; color-scheme: light dark; }
 @media (prefers-color-scheme: dark) { :root { --paper: #17111f; --ink: #f4effb; --line: #c79bf0; --box: #221a2e; --hot: #46305f; } }

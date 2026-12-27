@@ -50,7 +50,7 @@ public class Reminder extends BroadcastReceiver {
         NotificationManager m = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         m.createNotificationChannel(new NotificationChannel(CHANNEL, "Daily reminder", NotificationManager.IMPORTANCE_HIGH));
         PendingIntent open = PendingIntent.getActivity(c, 2, new Intent(c, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
-        m.notify(1, new Notification.Builder(c, CHANNEL).setSmallIcon(R.drawable.ic_note).setContentTitle("Daily Diary")
+        m.notify(1, new Notification.Builder(c, CHANNEL).setSmallIcon(R.drawable.ic_note).setContentTitle("Keeper Keyring")
                 .setContentText("Don't forget to write in your Diary today!").setContentIntent(open).setAutoCancel(true)
                 .setCategory(Notification.CATEGORY_REMINDER).build());
     }

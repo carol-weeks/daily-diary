@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Daily Diary. Copyright (C) 2026 Carol and Josh (jhdrummer3).
+# Keeper Keyring. Copyright (C) 2026 Carol and Josh (jhdrummer3).
 """Writes www/quotes.js: the quotes in the order the Linux version uses, so a day has the same quote everywhere."""
 import json
 import os

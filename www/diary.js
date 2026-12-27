@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Daily Diary. Copyright (C) 2026 Carol and Josh (jhdrummer3).
+// Keeper Keyring. Copyright (C) 2026 Carol and Josh (jhdrummer3).
 // The locked diary for Windows and Android: the same file format as diary_core.py
 // (AES-256-GCM; the key is locked by scrypt from the password and the recovery code).
 "use strict";

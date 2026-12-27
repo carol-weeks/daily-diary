@@ -1,4 +1,4 @@
-# Daily Diary. Copyright (C) 2026 Carol and Josh (jhdrummer3). AGPL-3.0-or-later.
+# Keeper Keyring. Copyright (C) 2026 Carol and Josh (jhdrummer3). AGPL-3.0-or-later.
 """Uses the phone app on an emulator that is already running, through the same view of the screen TalkBack has.
 Usage: ADB=path/to/adb python3 tests/android_check.py SERIAL APK [FOLDER_FOR_PICTURES]"""
 import os
@@ -41,20 +41,36 @@ def find(pattern, kind="", tries=12):
     raise SystemExit("FAILED: did not find %r. On the screen: %s" % (pattern, " | ".join(w for w in map(words, ns) if w)))
 
 
+def settled(n):
+    """The same thing again, once it has stopped moving (a slow phone is still closing the keyboard)."""
+    for _ in range(8):
+        time.sleep(0.4)
+        now = next((m for m in nodes() if words(m) == words(n) and m["class"] == n["class"]), None)
+        if now and now["bounds"] == n["bounds"]:
+            return now
+        n = now or n
+    return n
+
+
 def tap(n):
+    if words(n):
+        n = settled(n)
     x1, y1, x2, y2 = map(int, re.findall(r"\d+", n["bounds"]))
     adb("shell", "input tap %d %d" % ((x1 + x2) // 2, (y1 + y2) // 2))
     time.sleep(0.8)
 
 
 def press(pattern):
-    for _ in range(6):
+    for _ in range(8):
         n = next((n for n in nodes() if re.search(pattern, words(n)) and "Button" in n["class"]), None)
-        if n:
+        x1, y1, x2, y2 = map(int, re.findall(r"-?\d+", n["bounds"])) if n else (0, 9999, 0, 9999)
+        if n and y1 > 140 and y2 - y1 > 60 and x2 > x1:
             return tap(n)
-        adb("shell", "input swipe 300 900 300 500 300")
+        # Scrolled out of sight: back up for what is above, down for the rest.
+        up = n and y1 <= 140
+        adb("shell", "input swipe 1060 %d 1060 %d 300" % ((500, 1000) if up else (1000, 500)))
         time.sleep(0.5)
-    find(pattern, "Button")
+    raise SystemExit("FAILED: could not reach the button %r" % pattern)
 
 
 def typing(n, text):
@@ -104,6 +120,8 @@ press("Make my diary")
 n = next((n for n in [find("^Allow$|Your recovery code")] if words(n) == "Allow"), None)
 if n:
     tap(n)
+    if any(words(m) == "Allow" for m in nodes()):
+        tap(n)
 find("Your recovery code")
 code = next(words(n) for n in nodes() if re.fullmatch(r"(\d{4} ){4}\d{4}", words(n)))
 ok("makes a diary, with a recovery code")

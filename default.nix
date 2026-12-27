@@ -1,9 +1,9 @@
-# Daily Diary. Copyright (C) 2026 Carol and Josh (jhdrummer3). AGPL-3.0-or-later.
+# Keeper Keyring. Copyright (C) 2026 Carol and Josh (jhdrummer3). AGPL-3.0-or-later.
 { pkgs ? import <nixpkgs> { } }:
 
 pkgs.python3Packages.buildPythonApplication {
-  pname = "daily-diary";
-  version = "1.2.0";
+  pname = "keeper-keyring";
+  version = "1.2.1";
   format = "other";
   # Only what the Linux version needs, not the Windows and Android builds.
   src = with pkgs.lib.fileset; toSource {
@@ -37,7 +37,7 @@ pkgs.python3Packages.buildPythonApplication {
   '';
   # The finished program starts and finds all its parts.
   doInstallCheck = true;
-  installCheckPhase = "$out/bin/daily-diary --version | grep -q 1.2.0";
+  installCheckPhase = "$out/bin/daily-diary --version | grep -q 1.2.1";
   meta = {
     description = "A locked daily diary for four years, for blind and sighted people";
     license = pkgs.lib.licenses.agpl3Plus;

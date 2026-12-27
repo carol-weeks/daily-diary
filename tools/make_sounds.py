@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Daily Diary. Copyright (C) 2026 Carol and Josh (jhdrummer3).
+# Keeper Keyring. Copyright (C) 2026 Carol and Josh (jhdrummer3).
 """Makes sounds/welcome.wav and sounds/reminder.wav (24-bit, 48,000 Hz, stereo).
 
 Usage: make_sounds.py PIPER KRISTIN_MODEL.onnx   (ffmpeg must be on PATH)

@@ -1,4 +1,6 @@
-# Daily Diary
+# Keeper Keyring
+
+This program was called Daily Diary before version 1.2.1. Your diary, password and reminder stay the same after the update. Some folders and files keep the old name so that nothing is lost.
 
 A locked diary for four years, for blind and sighted people. For Linux and Sona, Windows and Android. Works with Linda, Orca, NVDA, JAWS, Narrator and TalkBack, and with the keyboard, mouse and touch.
 
@@ -16,9 +18,9 @@ Press F1 in the program for all the keys.
 
 ## Install
 
-Windows: download DailyDiary-Setup.exe from the newest release and run it. Windows may warn that it does not know the maker, because the program is not signed; choose More info, then Run anyway. Or unpack DailyDiary-Windows.zip and run DailyDiary.exe.
+Windows: download KeeperKeyring-Setup.exe from the newest release and run it. Windows may warn that it does not know the maker, because the program is not signed; choose More info, then Run anyway. Or unpack KeeperKeyring-Windows.zip and run DailyDiary.exe.
 
-Android 8 or newer: download DailyDiary.apk from the newest release and open it.
+Android 8 or newer: download KeeperKeyring.apk from the newest release and open it.
 
 Each computer or phone has its own diary. They are not joined together.
 

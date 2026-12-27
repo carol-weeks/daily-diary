@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Daily Diary. Copyright (C) 2026 Carol and Josh (jhdrummer3).
+// Keeper Keyring. Copyright (C) 2026 Carol and Josh (jhdrummer3).
 // The pages for Windows and Android. "Native" is the part that belongs to each:
 // windows/app/preload.js or MainActivity.java. Without it (tests), the browser's storage is used.
 "use strict";
@@ -48,7 +48,7 @@
     $("status").textContent = "";       // the old message belongs to the old page
     const h = el("h1", { tabIndex: -1 }, title);
     $("main").replaceChildren(h, ...parts.filter(Boolean));
-    document.title = title + " - Daily Diary";
+    document.title = title + " - Keeper Keyring";
     window.scrollTo(0, 0);
     (focus || h).focus();
   }
@@ -451,7 +451,7 @@
   function helpPage() {
     const p = (title, ...lines) => [el("h2", {}, title), ...lines.map(l => el("p", {}, l))];
     const from = tab;
-    show("Daily Diary help", [
+    show("Keeper Keyring help", [
       ...p("Your diary", "There is one page for every day, from January 1, 2027 to December 31, 2030. At the top of every page are the date and a famous quote of the day. Everything is saved by itself as you write."),
       ...(phone ? [] : p("Keys", "Alt 1 to Alt 7: Diary, Notes, Contacts, Birthdays, Settings, Library, Reading Log.", "Alt Page Down and Alt Page Up: next day and previous day.", "Control T: today. Control G: go to a date. Control F: find words in your pages.", "F2: hear the date and the quote. Control S: save now. Control L: lock. F1: this help. Escape: go back.")),
       ...p("Library", "Every page you write on goes into the Library by itself, on a shelf for its month."),

@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Daily Diary for Windows. Copyright (C) 2026 Carol and Josh (jhdrummer3).
+// Keeper Keyring for Windows. Copyright (C) 2026 Carol and Josh (jhdrummer3).
 // Shows the pages in www in a window that NVDA, JAWS and Narrator can read. It never uses the internet.
 // Started with --remind (by the Windows Task Scheduler, once a day) it only shows and says the reminder.
 "use strict";
 const { app, BrowserWindow, Menu, dialog, ipcMain, screen, session } = require("electron");
 const fs = require("fs"), path = require("path"), { execFile, spawn } = require("child_process");
 const calendar = require("./calendar.js"), { writeFile } = calendar;
-const TASK = "Daily Diary reminder", FIRST_DAY = "2027-01-01";
+const TASK = "Daily Diary reminder" /* the old name, so an update keeps the same task */, FIRST_DAY = "2027-01-01";
 const folder = path.join(app.getPath("appData"), "DailyDiary");
 const files = { diary: path.join(folder, "diary.json"), settings: path.join(folder, "settings.json") };
 const talking = calendar(path.join(app.getPath("appData"), "SonaGroop", "TalkingCalendar"), path.join(folder, "calendar-queue.json"));
@@ -25,7 +25,7 @@ function remind() {
   if (!process.argv.includes("--remind-now") && (today < FIRST_DAY || settings().last_written === today)) return app.quit();
   const area = screen.getPrimaryDisplay().bounds;
   const banner = new BrowserWindow({ x: area.x, y: area.y, width: area.width, height: 96, frame: false, resizable: false, movable: false,
-    skipTaskbar: true, focusable: false, alwaysOnTop: true, show: false, backgroundColor: "#330d59", title: TASK,
+    skipTaskbar: true, focusable: false, alwaysOnTop: true, show: false, backgroundColor: "#330d59", title: "Keeper Keyring reminder",
     webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, autoplayPolicy: "no-user-gesture-required" } });
   banner.setAlwaysOnTop(true, "screen-saver");
   banner.on("page-title-updated", (e, title) => { if (title === "done") app.quit(); });
@@ -84,7 +84,7 @@ const answers = {
   }
 };
 for (const [name, answer] of Object.entries(answers)) ipcMain.on(name, (e, arg) => {
-  try { e.returnValue = answer(arg); } catch (err) { e.returnValue = name === "save" ? false : null; dialog.showErrorBox("Daily Diary", String(err.message)); }
+  try { e.returnValue = answer(arg); } catch (err) { e.returnValue = name === "save" ? false : null; dialog.showErrorBox("Keeper Keyring", String(err.message)); }
 });
 
 if (!reminding && !app.requestSingleInstanceLock()) app.quit();
@@ -97,7 +97,7 @@ else app.whenReady().then(() => {
     { role: "editMenu" },
     { label: "&View", submenu: [{ role: "zoomIn" }, { role: "zoomOut" }, { role: "resetZoom" }, { role: "togglefullscreen" }] }
   ]));
-  win = new BrowserWindow({ width: 1000, height: 780, title: "Daily Diary", icon: path.join(__dirname, "icon.ico"),
+  win = new BrowserWindow({ width: 1000, height: 780, title: "Keeper Keyring", icon: path.join(__dirname, "icon.ico"),
     webPreferences: { preload: path.join(__dirname, "preload.js"), sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: false } });
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   win.webContents.on("will-navigate", e => e.preventDefault());
