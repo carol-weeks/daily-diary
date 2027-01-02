@@ -7,12 +7,14 @@ import android.Manifest;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
+import android.content.ClipDescription;
 import android.content.ClipboardManager;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.PersistableBundle;
 import android.provider.CalendarContract;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
@@ -126,6 +128,17 @@ public class MainActivity extends Activity {
             } catch (RuntimeException e) {      // too long for the phone's clipboard
                 return false;
             }
+        }
+
+        /** Copies a password. Newer phones then do not show it on the screen. */
+        @JavascriptInterface
+        public boolean copySecret(String text) {
+            ClipData clip = ClipData.newPlainText("Keeper Keyring", text);
+            PersistableBundle hide = new PersistableBundle();
+            hide.putBoolean(Build.VERSION.SDK_INT >= 33 ? ClipDescription.EXTRA_IS_SENSITIVE : "android.content.extra.IS_SENSITIVE", true);
+            clip.getDescription().setExtras(hide);
+            getSystemService(ClipboardManager.class).setPrimaryClip(clip);
+            return true;
         }
 
         @JavascriptInterface

@@ -21,7 +21,7 @@ import subprocess
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
-VERSION = "1.3.0"
+VERSION = "1.4.0"
 YEARS = 4
 FIRST_DAY = datetime.date(2027, 1, 1)      # so four years end on December 31, 2030
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -122,6 +122,30 @@ def new_recovery_code():
     return " ".join(digits[i:i + 4] for i in range(0, 20, 4))
 
 
+# ---- Passwords for everything else ----
+
+OLDER = 10      # how many earlier passwords are kept for each one
+
+
+def strong_password(length=16):
+    """Letters, numbers and signs, without the ones that look or sound alike (l, I, 1, O, 0)."""
+    kinds = ("abcdefghijkmnopqrstuvwxyz", "ABCDEFGHJKLMNPQRSTUVWXYZ", "23456789", "!@#*-")
+    while True:
+        p = "".join(secrets.choice("".join(kinds)) for _ in range(length))
+        if all(any(c in kind for c in p) for kind in kinds):
+            return p
+
+
+def older_passwords(record, password, today=None):
+    """The earlier passwords of this record, newest first, when it gets this password."""
+    if not record:
+        return []
+    if not record["password"] or record["password"] == password:
+        return record["old"]
+    until = (today or datetime.date.today()).isoformat()
+    return ([{"password": record["password"], "until": until}] + record["old"])[:OLDER]
+
+
 class Diary:
     def __init__(self, path=None):
         self.path = path or diary_path()
@@ -146,7 +170,7 @@ class Diary:
         self._lock_with("password", password)
         self._lock_with("recovery", clean_code(code))
         self.data = {"start": FIRST_DAY.isoformat(), "years": YEARS, "pages": {},
-                     "notes": [], "contacts": [], "birthdays": [], "books": []}
+                     "notes": [], "contacts": [], "birthdays": [], "books": [], "passwords": []}
         self.save()
         return code
 
@@ -170,6 +194,7 @@ class Diary:
         except (InvalidTag, ValueError) as e:
             raise DamagedDiary(str(e))
         data.setdefault("books", [])        # diaries from before 1.1.0
+        data.setdefault("passwords", [])    # and before 1.4.0
         self.key, self.locks, self.data = key, locks, data
 
     def change_password(self, password):

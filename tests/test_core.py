@@ -84,13 +84,27 @@ class Pages(unittest.TestCase):
         self.d.set_page(START, "  ")
         self.assertEqual(self.d.find("snow"), [])
 
+    def test_passwords(self):
+        for _ in range(200):
+            p = core.strong_password()
+            self.assertRegex(p, r"^(?=.*[a-z])(?=.*[A-Z])(?=.*[2-9])(?=.*[!@#*-])[^lI1O0]{16}$")
+        r = {"name": "Bank", "password": "one", "old": []}
+        self.assertEqual((core.older_passwords(None, "x"), core.older_passwords(r, "one")), ([], []))
+        for i in range(14):
+            new = "p%d" % i
+            r["old"], r["password"] = core.older_passwords(r, new, START), new
+        self.assertEqual((len(r["old"]), r["old"][0]), (10, {"password": "p12", "until": "2027-01-01"}))
+        self.d.data["passwords"].append(r)
+        self.d.save()
+        self.assertNotIn("Bank", open(self.d.path).read())
+
     def test_diary_from_1_0(self):
-        del self.d.data["books"]
+        del self.d.data["books"], self.d.data["passwords"]
         self.d.set_page(START, "Old page")
         self.d.save()
         e = core.Diary(self.d.path)
         e.unlock("rose garden")
-        self.assertEqual((e.data["books"], e.page(START)), ([], "Old page"))
+        self.assertEqual((e.data["books"], e.data["passwords"], e.page(START)), ([], [], "Old page"))
 
     def test_books_finished(self):
         self.d.data["books"] = [{"finished": "2027-01-05"}, {"finished": "2028-01-05"}, {"finished": ""}]
