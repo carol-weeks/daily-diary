@@ -99,8 +99,28 @@
       saveSettings();
       showCode(code);
     });
-    show("Make your diary", [el("p", {}, "Your diary has a page for every day for four years, from January 1, 2027 to December 31, 2030. First choose a password to lock it. A longer one is safer."), f.form]);
+    show("Make your diary", [el("p", {}, "Your diary has a page for every day for four years, from January 1, 2027 to December 31, 2030. First choose a password to lock it. A longer one is safer."), f.form,
+      N.restore ? button("I have a backup copy", () => { const r = N.restore(); if (r !== "wait") window.appRestore(r); }) : null]);
   }
+  // A phone answers later, by calling these.
+  window.appRestore = text => {
+    if (!text || diary.exists()) return;
+    try {
+      if (!diary.restore(text)) return say("That file is not a Keeper Keyring backup copy.");
+      lockedPage("Your backup copy is here. Type the password it had.");
+    } catch (e) { say("The backup copy could not be brought in. " + e.message); }
+  };
+  window.appBackup = r => {
+    if (r === "done") say("Backup copy saved. It is locked with your diary password.");
+    else if (r === "error") say("The backup copy could not be saved.");
+  };
+  async function backup() {
+    flush();
+    if (!await saveDiary()) return;
+    const r = N.backup("Keeper-Keyring-backup-" + C.today() + ".json");
+    if (r !== "wait") window.appBackup(r);
+  }
+  const backupButton = () => N.backup ? button("Save a backup copy", backup) : null;
   function showCode(code) {
     backTo = null;
     show("Your recovery code", [
@@ -432,6 +452,8 @@
       el("div", { className: "row" }, button("New " + kind.one, () => formPage(kind, null)),
         kind === BIRTHDAYS && N.calendarChange ? button("Send all birthdays to Talking Calendar", sendAll) : null,
         kind === BIRTHDAYS && N.openCalendar ? button("Open Talking Calendar", () => { if (!N.openCalendar()) say("Talking Calendar was not found on this computer."); }) : null),
+      kind === PASSWORDS && diary.short ? el("p", {}, "Your diary password is short. To keep these safe, choose Change my diary password, and use 12 or more letters and numbers.") : null,
+      kind === PASSWORDS ? el("div", { className: "row" }, button("Change my diary password", () => changePassword(8)), backupButton()) : null,
       kind.hay && all.length ? field("Find", words) : null, list]);
     backTo = () => openTab(0);
   }
@@ -653,14 +675,15 @@
       bind(check("Daily reminder", s.reminder), "reminder"), field("Reminder time", time),
       field("Size of the words", size), bind(check("High contrast colors", s.contrast), "contrast", look),
       field("Lock by itself when not used", auto), who ? field("Whose Talking Calendar gets the birthdays", who) : null,
-      el("div", { className: "row" }, N.remindNow ? button("Show me the reminder now", () => N.remindNow()) : null, button("Change my password", changePassword)),
+      el("div", { className: "row" }, N.remindNow ? button("Show me the reminder now", () => N.remindNow()) : null, button("Change my password", () => changePassword(4)), backupButton()),
       el("p", {}, range()),
       el("div", { className: "row" }, button("Add four more years", moreYears), button("Help", helpPage))]);
   }
-  function changePassword() {
-    const f = passwordForm("Save the new password", async password => { await diary.changePassword(password); openTab(4); say("Your new password is saved. Your recovery code stays the same."); });
-    show("Change my password", [f.form, button("Go back", () => openTab(4))]);
-    backTo = () => openTab(4);
+  function changePassword(from) {
+    const back = () => openTab(from);
+    const f = passwordForm("Save the new password", async password => { await diary.changePassword(password); back(); say("Your new password is saved. Your recovery code stays the same."); });
+    show("Change my password", [f.form, button("Go back", back)]);
+    backTo = back;
   }
   function moreYears() {
     ask("Add four more years?", range(), { text: "Add them", click: () => { diary.data.years += 4; saveDiary(); openTab(4); say(range()); } }, "Not now", () => openTab(4));
@@ -687,7 +710,8 @@
         "Copy password copies it, so you can paste it where you sign in. " + (phone ? "After two minutes it is taken off the clipboard, but a phone only allows that when you come back to Keeper Keyring." : "After two minutes, or when you close Keeper Keyring, it is taken off the clipboard again. If your computer remembers everything you copy, it may still keep it."),
         "Make a strong password puts a new one in the password field. Save it here, and change it on the website too.",
         "When you change a password, the earlier one is kept. Older passwords shows up to ten of them.",
-        "Anyone who knows your diary password or your recovery code can read all of these, so choose a long diary password. You can change it in Settings. " + (phone ? "If you remove the app or lose the phone, these passwords are lost too, so write the most important ones down somewhere safe." : "Also keep a copy of your diary file somewhere safe. If the file is lost, these passwords are lost too.")),
+        "Anyone who knows your diary password or your recovery code can read all of these, so choose a long diary password. Twelve or more letters and numbers is good. If yours is short, this tab tells you.",
+        "Save a backup copy puts a locked copy of your whole diary where you choose. If the " + (phone ? "phone is lost or the app is removed" : "computer breaks") + ", your passwords are not lost. Make a new copy now and then. To use it on a new computer or phone, choose I have a backup copy on the first page, and type the password the diary had when you made the copy."),
       ...p("Birthdays", phone ? "Another app's files cannot be reached on a phone, so birthdays do not go into Talking Calendar by themselves. Use the button Add it to my phone's calendar. If Talking Calendar merges your Google Calendar, it gets them from there." : "Birthdays go into Talking Calendar, which reminds you the day before, on the day, or both. Names and dates sent there can be read without your diary password."),
       ...p("Daily reminder", phone ? "Once a day a notification comes across the top of your phone, and TalkBack can read it. Allow notifications when the phone asks." : "Once a day a message goes across the top of the screen, with a chime, and it is spoken.", "It starts on January 1, 2027, and does not come if you have already written that day."),
       ...p("Your password", "Your words are scrambled on this " + (phone ? "phone" : "computer") + ". Without the password or the recovery code, nobody can open the diary, not even the people who made it.", "This diary is separate from a diary on your other computers or phones."),

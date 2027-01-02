@@ -124,6 +124,7 @@ def new_recovery_code():
 
 # ---- Passwords for everything else ----
 
+SAFE_LENGTH = 12        # a shorter diary password gets a friendly warning in the Passwords tab
 OLDER = 10      # how many earlier passwords are kept for each one
 
 
@@ -152,6 +153,7 @@ class Diary:
         self.key = None
         self.locks = {}
         self.data = None
+        self.short = False      # True when the diary password is short
 
     def exists(self):
         return os.path.exists(self.path)
@@ -165,6 +167,7 @@ class Diary:
         if self.exists():
             raise FileExistsError(self.path)
         code = new_recovery_code()
+        self.short = len(password) < SAFE_LENGTH
         self.key = secrets.token_bytes(32)
         self.locks = {}
         self._lock_with("password", password)
@@ -196,10 +199,38 @@ class Diary:
         data.setdefault("books", [])        # diaries from before 1.1.0
         data.setdefault("passwords", [])    # and before 1.4.0
         self.key, self.locks, self.data = key, locks, data
+        self.short = name == "password" and len(secret) < SAFE_LENGTH
+
+    def backup_to(self, path):
+        """Saves a copy, which is locked just like the diary."""
+        if os.path.realpath(path) == os.path.realpath(self.path):
+            raise OSError("That is the diary itself. Choose another place or name.")
+        self.save()
+        with open(self.path, encoding="utf-8") as f:
+            text = f.read()
+        write_file(path, text)
+        with open(path, encoding="utf-8") as f:
+            if f.read() != text:
+                raise OSError("The copy is not the same as the diary.")
+
+    def restore_from(self, path):
+        """Brings a backup copy in, only where there is no diary yet."""
+        if self.exists():
+            raise FileExistsError(self.path)
+        try:
+            with open(path, encoding="utf-8") as f:
+                text = f.read()
+            box = json.loads(text)
+            if box["app"] != "daily-diary" or not box["diary"] or not box["locks"]["password"]["key"]:
+                raise ValueError("not a diary")
+        except (ValueError, KeyError, TypeError) as e:
+            raise DamagedDiary(str(e))
+        write_file(self.path, text)
 
     def change_password(self, password):
         self._lock_with("password", password)
         self.save()
+        self.short = len(password) < SAFE_LENGTH
 
     def save(self):
         words = json.dumps(self.data, ensure_ascii=False).encode("utf-8")

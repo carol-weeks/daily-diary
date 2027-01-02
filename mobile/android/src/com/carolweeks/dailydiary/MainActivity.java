@@ -22,7 +22,11 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.Calendar;
 import java.util.TimeZone;
 import org.json.JSONException;
@@ -66,6 +70,43 @@ public class MainActivity extends Activity {
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
         web.evaluateJavascript("window.appBack ? appBack() : false", v -> { if (!"true".equals(v)) moveTaskToBack(true); });
+    }
+
+    private static final int BACKUP = 2, RESTORE = 3;
+
+    /** The person chose where a backup copy goes, or which one to bring in. */
+    @Override
+    protected void onActivityResult(int what, int result, Intent data) {
+        super.onActivityResult(what, result, data);
+        if (result != RESULT_OK || data == null || data.getData() == null) return;
+        if (what == BACKUP) {
+            boolean ok = false;
+            String diary = Files.read(this, "diary.json");
+            try (OutputStream out = getContentResolver().openOutputStream(data.getData(), "wt")) {
+                if (diary != null && out != null) { out.write(diary.getBytes(StandardCharsets.UTF_8)); ok = true; }
+            } catch (IOException | RuntimeException e) { ok = false; }
+            web.evaluateJavascript("appBackup('" + (ok ? "done" : "error") + "')", null);
+        } else if (what == RESTORE) {
+            String text = "?";
+            try (InputStream in = getContentResolver().openInputStream(data.getData())) {
+                ByteArrayOutputStream all = new ByteArrayOutputStream();
+                byte[] part = new byte[8192];
+                for (int n; (n = in.read(part)) > 0 && all.size() < 50000000; ) all.write(part, 0, n);
+                text = new String(all.toByteArray(), StandardCharsets.UTF_8);
+            } catch (IOException | RuntimeException e) { text = "?"; }
+            web.evaluateJavascript("appRestore(" + JSONObject.quote(text) + ")", null);
+        }
+    }
+
+    private String choose(String action, int what, String name) {
+        Intent i = new Intent(action).addCategory(Intent.CATEGORY_OPENABLE).setType(what == BACKUP ? "application/json" : "*/*");
+        if (name != null) i.putExtra(Intent.EXTRA_TITLE, name);
+        try {
+            startActivityForResult(i, what);
+            return "wait";
+        } catch (ActivityNotFoundException e) {
+            return what == BACKUP ? "error" : "?";
+        }
     }
 
     /** Serves the pages from inside the app, and nothing else. */
@@ -129,6 +170,9 @@ public class MainActivity extends Activity {
                 return false;
             }
         }
+
+        @JavascriptInterface public String backup(String name) { return choose(Intent.ACTION_CREATE_DOCUMENT, BACKUP, name); }
+        @JavascriptInterface public String restore() { return choose(Intent.ACTION_OPEN_DOCUMENT, RESTORE, null); }
 
         /** Copies a password. Newer phones then do not show it on the screen. */
         @JavascriptInterface

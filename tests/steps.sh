@@ -147,6 +147,25 @@ k ctrl+q; sleep 1; ok "closed" '! kill -0 $A 2>/dev/null'
 ok "no password was ever spoken" '! grep -q "first-pass\|movie-night" "$DD_LOG"'
 ok "passwords are not readable in the files" '! grep -rqi "first-pass\|movie-night\|netflix" "$XDG_DATA_HOME" "$XDG_CONFIG_HOME"'
 ;;
+backup)
+make
+k alt+9; ok "a short diary password is mentioned" 'said "Your diary password is short"'
+t "Bank"; k Tab; k Tab; t "hush-hush"; k alt+s
+k alt+g; focus "Change my password"; t "a long rose garden"; k Return; t "a long rose garden"; k Return; focus "Keeper Keyring"
+ok "changed from the Passwords tab" 'said "Your new password is saved"'
+n=$(grep -c "password is short" "$DD_LOG"); k alt+1; k alt+9; ok "a long one is not mentioned" '[ $(grep -c "password is short" "$DD_LOG") = $n ]'
+k alt+v; focus "Save a backup copy"; python3 "$HERE/tree.py" > "$T/tree2"; pic 27-backup; k ctrl+a; t "$T/copy.json"; k Return; sleep 1; focus "Keeper Keyring"
+ok "backup copy saved and locked" 'said "Backup copy saved" && [ -s "$T/copy.json" ] && ! grep -q "hush\|Bank" "$T/copy.json"'
+k ctrl+q; sleep 1; rm -r "$XDG_DATA_HOME/DailyDiary"      # a new computer
+faketime -f "$MARCH" "$APP" 2>>"$T/err" & A=$!
+focus "Keeper Keyring"; pic 28-new; echo nonsense > "$T/bad.json"
+k alt+b; focus "Choose your backup copy"; t "$T/bad.json"; k Return; sleep 1; python3 "$HERE/tree.py" > "$T/tree3"; pic 29-bad; k Return; sleep 0.5
+ok "another file is refused" '[ ! -e "$XDG_DATA_HOME/DailyDiary/diary.json" ]'
+focus "Keeper Keyring"; k alt+b; focus "Choose your backup copy"; t "$T/copy.json"; k Return; sleep 1; focus "Keeper Keyring"
+ok "backup copy comes in" 'said "Your backup copy is here"'
+t "a long rose garden"; k Return; sleep 2.5; k alt+9; t "bank"; k Return; k alt+c; ok "the password is back" '[ "$(clip)" = hush-hush ]'
+k ctrl+q; sleep 1; ok "closed" '! kill -0 $A 2>/dev/null'; ok "no password was ever spoken" '! grep -q "hush-hush" "$DD_LOG"'
+;;
 clipboard)
 make
 k alt+9; t "Bank"; k Tab; k Tab; t "first-pass"; k alt+c

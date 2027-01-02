@@ -94,7 +94,13 @@ app.on("web-contents-created", (_e, c) => c.on("console-message", e => { if (["e
   await key("F", "control"); assert.match(await focus(), /^INPUT Find/); await type("netf"); await key("Return"); assert.match(await status(), /1 password found/); assert.match(await focus(), /^BUTTON Netflix/); await checkPage("passwords"); await pic("w11-passwords");
   await key("Return"); await wait(200); assert.equal(await js("document.querySelector('input[type=password]').value"), "movie-night"); await press("Copy password"); assert.equal(await clipboard.readText(), "movie-night");
   await js("(() => { const D = Date; window.RealDate = D; window.Date = class extends D { static now() { return D.now() + 121000; } }; document.dispatchEvent(new Event('visibilitychange')); window.Date = D; })()"); assert.equal(await clipboard.readText(), "", "taken off the clipboard");
-  await press("Copy password");
+  // A backup copy, and a file chosen by a pretend person
+  const { dialog } = require("electron"), copy = path.join(data, "copy.json"); dialog.showSaveDialogSync = () => copy; dialog.showOpenDialogSync = () => [copy];
+  await key("9", "alt"); assert.match(await body(), /Your diary password is short/); await press("Save a backup copy"); await until(async () => /Backup copy saved/.test(await status()), "backup");
+  assert.equal(fs.readFileSync(copy, "utf8"), fs.readFileSync(data + "/DailyDiary/diary.json", "utf8")); assert.equal(await js("Native.restore()"), fs.readFileSync(copy, "utf8"));
+  await js("appRestore(Native.restore())"); assert.match(await title(), /^Passwords/, "never over a diary");
+  await press("Change my diary password"); await at("Change my password"); await checkPage("change password"); await press("Go back"); await at("Passwords");
+  await press("Netflix"); await press("Copy password");
   await key("5", "alt"); await checkPage("settings"); await pic("w7-settings");
   await js("(s => { s.value = 2; s.onchange(); })([...document.querySelectorAll('select')][0])"); await checkPage("settings, very large"); await key("1", "alt"); await checkPage("day, very large"); await pic("w8-large");
   await key("F1"); assert.match(await title(), /help/); await checkPage("help"); await key("Escape"); assert.match(await title(), /March 10/);

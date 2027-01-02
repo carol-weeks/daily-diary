@@ -80,7 +80,8 @@ Copy password copies it, so you can paste it where you sign in. After two minute
 Make a strong password puts a new one in the password field. Save it here, and change it on the website too.
 When you change a password, the earlier one is kept. Older passwords shows up to ten of them.
 To find one, type part of its name under Find, and press Enter.
-Anyone who knows your diary password or your recovery code can read all of these, so choose a long diary password. You can change it in Settings. Also keep a copy of your diary file somewhere safe. If the file is lost, these passwords are lost too.
+Anyone who knows your diary password or your recovery code can read all of these, so choose a long diary password. Twelve or more letters and numbers is good. If yours is short, this tab tells you, and Change my diary password is right here.
+Save a backup copy puts a locked copy of your whole diary where you choose, such as a USB stick. If the computer breaks, these passwords are not lost. Make a new copy now and then. To use it on a new computer, choose I have a backup copy on the first page, and type the password the diary had when you made the copy.
 
 Your password
 Your diary is locked with your password. The words are scrambled on this computer, so nobody can read them without it. If you forget the password, choose I forgot my password, and type your recovery code. Without the password or the code, nobody can open the diary, not even the people who made it. Keep the code in a safe place.
@@ -778,6 +779,8 @@ class PasswordsPage(RecordPage):
         field(self.grid, 6, "We_bsite", self.site)
         self.view, scroll = text_area("Notes about this password")
         field(self.grid, 7, "No_tes", scroll)
+        self.grid.attach(row_of(button("Chan_ge my diary password", lambda: self.win.change_password()),
+                                button("Sa_ve a backup copy", lambda: self.win.backup())), 1, 8, 1, 1)
 
     def title(self, r):
         return r["name"] + (", " + r["user"] if r["user"] else "")
@@ -821,8 +824,11 @@ class PasswordsPage(RecordPage):
         """Where the keyboard goes when the tab opens."""
         n = len(self.records)
         (self.words if n else self.first).grab_focus()
-        return "%d password%s. Type to find one, then press Enter." % (n, "" if n == 1 else "s") if n else \
+        words = "%d password%s. Type to find one, then press Enter." % (n, "" if n == 1 else "s") if n else \
             "No passwords yet. Type what the first one is for."
+        if self.win.diary.short:
+            words += " Your diary password is short. To keep these safe, choose Change my diary password, and use %d or more letters and numbers." % core.SAFE_LENGTH
+        return words
 
     def find(self):
         self.words.grab_focus()
@@ -1460,7 +1466,8 @@ window, dialog { font-size: %d%%; }
         words.set_text("Your diary will have a page for every day for four years, from January 1, 2027 to December 31, 2030. "
                        "First choose a password to lock it, with 4 or more letters or numbers. A longer one is safer.")
         name_it(self.new1, "Choose a password", "Welcome to Keeper Keyring. " + words.get_text())
-        return self.door("Make your diary", words, grid, show, button("_Make my diary", self.create))
+        return self.door("Make your diary", words, grid, show, button("_Make my diary", self.create),
+                         button("I have a _backup copy", self.restore))
 
     def new_password(self, one, two):
         """The password, or None after saying what is wrong."""
@@ -1763,7 +1770,8 @@ window, dialog { font-size: %d%%; }
         field(grid, 4, "Whose _Talking Calendar gets the birthdays", self.s_person)
         self.s_range = readable()
         for w in (self.s_welcome, self.s_reminder, grid,
-                  row_of(button("Show me the reminder _now", self.try_reminder), button("Change my _password", self.change_password)),
+                  row_of(button("Show me the reminder _now", self.try_reminder), button("Change my _password", self.change_password),
+                         button("Save a _backup copy", self.backup)),
                   self.s_range, row_of(button("_Add four more years", self.more_years), button("H_elp", self.help))):
             box.pack_start(w, False, False, 0)
         for w in (self.s_welcome, self.s_reminder):
@@ -1822,6 +1830,47 @@ window, dialog { font-size: %d%%; }
     def change_password(self):
         if self.password_dialog("Change my password"):
             self.say("Your new password is saved. Your recovery code stays the same.")
+
+    def backup(self):
+        d = self.dialog(kind=Gtk.FileChooserDialog, title="Save a backup copy", modal=True, action=Gtk.FileChooserAction.SAVE)
+        d.add_button("_Cancel", Gtk.ResponseType.CANCEL)
+        d.add_button("_Save", Gtk.ResponseType.OK)
+        d.set_default_response(Gtk.ResponseType.OK)
+        d.set_do_overwrite_confirmation(True)
+        d.set_current_folder(GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOCUMENTS) or os.path.expanduser("~"))
+        d.set_current_name("Keeper-Keyring-backup-%s.json" % datetime.date.today().isoformat())
+        answer, path = d.run(), d.get_filename()
+        d.destroy()
+        if answer != Gtk.ResponseType.OK or not path or self.diary.data is None:
+            return
+        self.commit_all()
+        try:
+            self.diary.backup_to(path)
+        except OSError as e:
+            self.message("The backup copy could not be saved: %s" % e)
+            return
+        self.say("Backup copy saved. It is locked with your diary password. Its name is %s." % os.path.basename(path))
+
+    def restore(self):
+        d = self.dialog(kind=Gtk.FileChooserDialog, title="Choose your backup copy", modal=True, action=Gtk.FileChooserAction.OPEN)
+        d.set_current_folder(GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOCUMENTS) or os.path.expanduser("~"))
+        d.add_button("_Cancel", Gtk.ResponseType.CANCEL)
+        d.add_button("_Open", Gtk.ResponseType.OK)
+        d.set_default_response(Gtk.ResponseType.OK)
+        answer, path = d.run(), d.get_filename()
+        d.destroy()
+        if answer != Gtk.ResponseType.OK or not path:
+            return
+        try:
+            self.diary.restore_from(path)
+        except core.DamagedDiary:
+            self.message("That file is not a Keeper Keyring backup copy.")
+            return
+        except OSError as e:
+            self.message("The backup copy could not be brought in: %s" % e)
+            return
+        self.go_to_door()
+        self.say("Your backup copy is here. Type the password it had.")
 
     def more_years(self):
         if self.ask("Add four more years of pages to your diary?", "_Add them", "_Not now"):
